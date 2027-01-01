@@ -1,0 +1,64 @@
+name: Deploy to Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type 'DEPLOY' to confirm"
+        required: true
+        default: "CANCEL"
+
+jobs:
+  deploy:
+    if: github.event.inputs.confirm == 'DEPLOY'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production-3xposts
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (with pre-render)
+        run: npm run build
+        env:
+          VITE_GTM_ID: ${{ vars.VITE_GTM_ID }}
+          VITE_GA_MEASUREMENT_ID: ${{ vars.VITE_GA_MEASUREMENT_ID }}
+          VITE_DEMO_WEBHOOK_URL: ${{ vars.VITE_DEMO_WEBHOOK_URL }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.PRODUCTION_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.PRODUCTION_AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      # Hashed bundles first, cached for a year. Old bundles are kept (no --delete) so a
+      # visitor who loaded the previous index.html can still fetch its chunks.
+      - name: Upload hashed assets
+        run: |
+          aws s3 sync ./dist/assets/ s3://${{ secrets.PRODUCTION_AWS_S3_BUCKET }}/assets/ \
+            --cache-control "public,max-age=31536000,immutable"
+
+      # Then index.html, robots.txt, sitemap.xml, images: always revalidated so a deploy
+      # shows up immediately.
+      - name: Upload pages and root files
+        run: |
+          aws s3 sync ./dist/ s3://${{ secrets.PRODUCTION_AWS_S3_BUCKET }} \
+            --exclude "assets/*" \
+            --cache-control "public,max-age=0,must-revalidate" \
+            --delete
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ secrets.PRODUCTION_CLOUDFRONT_DISTRIBUTION_ID }} \
+            --paths "/*"

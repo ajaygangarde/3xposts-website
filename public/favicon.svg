@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="3XPosts.ai">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#081E4A" />
+      <stop offset="100%" stop-color="#174694" />
+    </linearGradient>
+    <linearGradient id="xgrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#68CB9A" />
+      <stop offset="100%" stop-color="#367BB3" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)" />
+  <text x="11" y="45" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="800" fill="#FFFFFF">3</text>
+  <path d="M33 17 L44 33 L54 17 L47 17 L41 27 L36 17 Z" fill="#4FAEDE" />
+  <path d="M31 19 L50 47 L43 47 L28 24 Z" fill="url(#xgrad)" />
+  <path d="M38 35 L30 47 L37 47 L42 39 Z" fill="#5589ED" />
+</svg>
