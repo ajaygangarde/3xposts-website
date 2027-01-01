@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarCheck, CheckCircle2 } from 'lucide-react';
 import { BuyerFocus, DEMO_TIME_SLOTS } from '../data/recruiterData';
 import { Reveal } from './Reveal';
@@ -39,6 +39,8 @@ export const DemoSection: React.FC<DemoSectionProps> = ({
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(Boolean(lastSubmission));
+  // Honeypot: hidden from people, filled in by bots; the API drops requests that have it.
+  const honeypotRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (buyerFocus === 'agency') {
@@ -98,6 +100,7 @@ export const DemoSection: React.FC<DemoSectionProps> = ({
             ...submission,
             source: '3xposts.ai',
             submittedAtIso: new Date().toISOString(),
+            website: honeypotRef.current?.value ?? '',
           }),
         });
         if (!res.ok) {
@@ -203,6 +206,10 @@ export const DemoSection: React.FC<DemoSectionProps> = ({
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} noValidate className="space-y-5">
+                    <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
+                      <label htmlFor="demo-website">Website</label>
+                      <input ref={honeypotRef} id="demo-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <div className="space-y-1.5">
                         <label
